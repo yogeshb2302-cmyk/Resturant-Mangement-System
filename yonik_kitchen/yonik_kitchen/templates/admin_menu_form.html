@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}{{ action }} Menu Item – YONIK KITCHEN{% endblock %}
+{% block content %}
+<div class="container py-4" style="max-width:600px">
+  <a href="{{ url_for('admin_menu') }}" class="btn btn-sm btn-outline-secondary mb-3">← Back to Menu</a>
+  <div class="card shadow-sm">
+    <div class="card-header fw-bold">{{ action }} Menu Item</div>
+    <div class="card-body">
+      <form action="" method="post">
+        <div class="mb-3">
+          <label class="form-label">Item Name *</label>
+          <input type="text" name="item_name" class="form-control" value="{{ item['item_name'] if item else '' }}" required/>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Category *</label>
+          <select name="category" class="form-select" required>
+            {% for cat in ['South Indian','North Indian','Starters','Chinese','Beverages','Desserts','Other'] %}
+            <option value="{{ cat }}" {% if item and item['category']==cat %}selected{% endif %}>{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Price (₹) *</label>
+          <input type="number" name="price" class="form-control" step="0.01" min="0"
+                 value="{{ item['price'] if item else '' }}" required/>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Description</label>
+          <textarea name="description" class="form-control" rows="2">{{ item['description'] if item else '' }}</textarea>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Emoji / Image URL</label>
+          <input type="text" name="image_url" class="form-control" placeholder="e.g. 🍛"
+                 value="{{ item['image_url'] if item else '' }}"/>
+        </div>
+        <div class="mb-4">
+          <label class="form-label">Status</label>
+          <select name="status" class="form-select">
+            <option value="Available" {% if not item or item['status']=='Available' %}selected{% endif %}>Available</option>
+            <option value="Unavailable" {% if item and item['status']=='Unavailable' %}selected{% endif %}>Unavailable</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-accent w-100">{{ action }} Item</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

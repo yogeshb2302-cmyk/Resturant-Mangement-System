@@ -1,0 +1,74 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard – YONIK KITCHEN{% endblock %}
+{% block content %}
+<div class="container py-4">
+  <h3 class="mb-4"><i class="bi bi-speedometer2 me-2"></i>Admin Dashboard</h3>
+
+  <!-- Stats -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+      <div class="stat-card stat-blue">
+        <div class="stat-card-num">{{ total_orders }}</div>
+        <div class="stat-card-label">Total Orders</div>
+        <i class="bi bi-receipt stat-card-icon"></i>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card stat-green">
+        <div class="stat-card-num">₹{{ "%.0f"|format(total_revenue) }}</div>
+        <div class="stat-card-label">Revenue</div>
+        <i class="bi bi-currency-rupee stat-card-icon"></i>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card stat-purple">
+        <div class="stat-card-num">{{ total_customers }}</div>
+        <div class="stat-card-label">Customers</div>
+        <i class="bi bi-people stat-card-icon"></i>
+      </div>
+    </div>
+    <div class="col-6 col-md-3">
+      <div class="stat-card stat-orange">
+        <div class="stat-card-num">{{ pending_orders }}</div>
+        <div class="stat-card-label">Pending</div>
+        <i class="bi bi-hourglass-split stat-card-icon"></i>
+      </div>
+    </div>
+  </div>
+
+  <!-- Recent Orders -->
+  <div class="card shadow-sm">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <span class="fw-bold">Recent Orders</span>
+      <a href="{{ url_for('admin_orders') }}" class="btn btn-sm btn-outline-secondary">View All</a>
+    </div>
+    <div class="card-body p-0">
+      <div class="table-responsive">
+        <table class="table table-hover mb-0">
+          <thead class="table-light">
+            <tr><th>#</th><th>Customer</th><th>Date</th><th>Amount</th><th>Status</th><th>Payment</th></tr>
+          </thead>
+          <tbody>
+            {% for order in recent_orders %}
+            <tr>
+              <td><a href="{{ url_for('staff_order_detail', order_id=order['order_id']) }}">#{{ order['order_id'] }}</a></td>
+              <td>{{ order['customer_name'] }}</td>
+              <td class="text-muted small">{{ order['order_date'][:16] }}</td>
+              <td>₹{{ "%.2f"|format(order['total_amount']) }}</td>
+              <td><span class="badge status-badge status-{{ order['status']|lower|replace(' ','') }}">{{ order['status'] }}</span></td>
+              <td>
+                <span class="badge {% if order['payment_status']=='Paid' %}bg-success{% else %}bg-warning text-dark{% endif %}">
+                  {{ order['payment_status'] }}
+                </span>
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="6" class="text-center py-4 text-muted">No orders yet</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

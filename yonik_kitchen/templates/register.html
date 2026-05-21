@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}Register – YONIK KITCHEN{% endblock %}
+{% block content %}
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-logo">🍽️</div>
+    <h4 class="text-center fw-bold mb-1">Create Account</h4>
+    <p class="text-center text-muted small mb-4">Join YONIK KITCHEN today</p>
+    <form action="{{ url_for('register') }}" method="post">
+      <div class="mb-3">
+        <label class="form-label">Full Name</label>
+        <input type="text" name="name" class="form-control" placeholder="Your Name" required/>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Email Address</label>
+        <input type="email" name="email" class="form-control" placeholder="you@example.com" required/>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Phone Number</label>
+        <input type="tel" name="phone" class="form-control" placeholder="9XXXXXXXXX"/>
+      </div>
+      <div class="mb-4">
+        <label class="form-label">Password</label>
+        <input type="password" name="password" class="form-control" placeholder="Min 6 characters" minlength="6" required/>
+      </div>
+      <button type="submit" class="btn btn-accent w-100 py-2">Create Account</button>
+    </form>
+    <p class="text-center mt-3 small">Already have an account? <a href="{{ url_for('customer_login') }}" class="text-accent">Sign in</a></p>
+  </div>
+</div>
+{% endblock %}

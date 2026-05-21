@@ -1,0 +1,151 @@
+{% extends 'base.html' %}
+{% block title %}YONIK KITCHEN – Home{% endblock %}
+
+{% block content %}
+<!-- HERO -->
+<section class="hero-section">
+  <div class="hero-overlay">
+    <div class="container h-100 d-flex align-items-center">
+      <div class="hero-content">
+        <p class="hero-tag">🍽️ Welcome to</p>
+        <h1 class="hero-title">YONIK <span class="text-accent">KITCHEN</span></h1>
+        <p class="hero-sub">Authentic South Indian flavours crafted with love.<br>Fresh ingredients, bold spices, unforgettable taste.</p>
+        <div class="d-flex gap-3 flex-wrap">
+          <a href="{{ url_for('menu_page') }}" class="btn btn-accent btn-lg px-4">
+            <i class="bi bi-menu-button-wide me-2"></i>Explore Menu
+          </a>
+          {% if not session.get('customer_id') %}
+          <a href="{{ url_for('register') }}" class="btn btn-outline-light btn-lg px-4">Order Now</a>
+          {% else %}
+          <a href="{{ url_for('customer_dashboard') }}" class="btn btn-outline-light btn-lg px-4">My Orders</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATS STRIP -->
+<section class="stats-strip">
+  <div class="container">
+    <div class="row g-0 text-center">
+      <div class="col-6 col-md-3 stat-item">
+        <div class="stat-num">500+</div>
+        <div class="stat-label">Happy Customers</div>
+      </div>
+      <div class="col-6 col-md-3 stat-item">
+        <div class="stat-num">{{ categories|length }}</div>
+        <div class="stat-label">Food Categories</div>
+      </div>
+      <div class="col-6 col-md-3 stat-item">
+        <div class="stat-num">15+</div>
+        <div class="stat-label">Menu Items</div>
+      </div>
+      <div class="col-6 col-md-3 stat-item border-end-0">
+        <div class="stat-num">5★</div>
+        <div class="stat-label">Customer Rating</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CATEGORIES -->
+<section class="py-5">
+  <div class="container">
+    <div class="section-header text-center mb-4">
+      <span class="section-tag">Browse</span>
+      <h2>Our <span class="text-accent">Categories</span></h2>
+    </div>
+    <div class="row g-3 justify-content-center">
+      {% set cat_icons = {'South Indian':'🫓','North Indian':'🍗','Starters':'🥗','Chinese':'🍜','Beverages':'☕','Desserts':'🍮'} %}
+      {% for cat in categories %}
+      <div class="col-6 col-md-4 col-lg-2">
+        <a href="{{ url_for('menu_page', category=cat['category']) }}" class="cat-card text-decoration-none">
+          <div class="cat-icon">{{ cat_icons.get(cat['category'], '🍽️') }}</div>
+          <div class="cat-name">{{ cat['category'] }}</div>
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- FEATURED ITEMS -->
+<section class="py-5 bg-light">
+  <div class="container">
+    <div class="section-header text-center mb-4">
+      <span class="section-tag">Chef's Pick</span>
+      <h2>Featured <span class="text-accent">Dishes</span></h2>
+    </div>
+    <div class="row g-4">
+      {% for item in featured %}
+      <div class="col-md-6 col-lg-4">
+        <div class="menu-card h-100">
+          <div class="menu-card-emoji">{{ item['image_url'] or '🍽️' }}</div>
+          <div class="menu-card-body">
+            <div class="d-flex justify-content-between align-items-start mb-1">
+              <h6 class="menu-card-title mb-0">{{ item['item_name'] }}</h6>
+              <span class="menu-price">₹{{ "%.0f"|format(item['price']) }}</span>
+            </div>
+            <p class="menu-card-desc">{{ item['description'] or '' }}</p>
+            <span class="badge cat-badge">{{ item['category'] }}</span>
+          </div>
+          <div class="menu-card-footer">
+            {% if session.get('customer_id') %}
+            <form action="{{ url_for('add_to_cart', menu_id=item['menu_id']) }}" method="post">
+              <button class="btn btn-accent btn-sm w-100"><i class="bi bi-cart-plus me-1"></i>Add to Cart</button>
+            </form>
+            {% else %}
+            <a href="{{ url_for('customer_login') }}" class="btn btn-outline-secondary btn-sm w-100">Login to Order</a>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="text-center mt-4">
+      <a href="{{ url_for('menu_page') }}" class="btn btn-outline-accent">View Full Menu <i class="bi bi-arrow-right ms-1"></i></a>
+    </div>
+  </div>
+</section>
+
+<!-- WHY US -->
+<section class="py-5">
+  <div class="container">
+    <div class="section-header text-center mb-5">
+      <span class="section-tag">Why Choose Us</span>
+      <h2>The <span class="text-accent">YONIK</span> Promise</h2>
+    </div>
+    <div class="row g-4 text-center">
+      <div class="col-md-3">
+        <div class="promise-card">
+          <div class="promise-icon">🌿</div>
+          <h6>Fresh Ingredients</h6>
+          <p class="text-muted small">Locally sourced, daily fresh produce for every dish.</p>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="promise-card">
+          <div class="promise-icon">⚡</div>
+          <h6>Fast Service</h6>
+          <p class="text-muted small">Quick preparation and instant order tracking.</p>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="promise-card">
+          <div class="promise-icon">💰</div>
+          <h6>Affordable Prices</h6>
+          <p class="text-muted small">Great food at prices that won't break the bank.</p>
+        </div>
+      </div>
+      <div class="col-md-3">
+        <div class="promise-card">
+          <div class="promise-icon">❤️</div>
+          <h6>Made with Love</h6>
+          <p class="text-muted small">Every dish prepared with care and authentic recipes.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,315 @@
+{% extends 'base.html' %}
+{% block title %}Order #{{ order['order_id'] }} – YONIK KITCHEN{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div class="container">
+    <h2><i class="bi bi-receipt me-2"></i>Order #{{ order['order_id'] }}</h2>
+  </div>
+</div>
+<div class="container py-4">
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="card shadow-sm">
+        <div class="card-header fw-bold">Order Items</div>
+        <div class="card-body p-0">
+          <table class="table mb-0">
+            <thead class="table-light"><tr><th>Item</th><th>Category</th><th>Qty</th><th>Price</th><th>Subtotal</th></tr></thead>
+            <tbody>
+              {% for it in items %}
+              <tr>
+                <td>{{ it['item_name'] }}</td>
+                <td><small class="text-muted">{{ it['category'] }}</small></td>
+                <td>{{ it['quantity'] }}</td>
+                <td>₹{{ "%.0f"|format(it['unit_price']) }}</td>
+                <td>₹{{ "%.0f"|format(it['unit_price'] * it['quantity']) }}</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+            <tfoot>
+              <tr class="fw-bold">
+                <td colspan="4" class="text-end">Total</td>
+                <td class="text-accent">₹{{ "%.2f"|format(order['total_amount']) }}</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="card shadow-sm">
+        <div class="card-header fw-bold">Order Details</div>
+        <div class="card-body">
+          <p><strong>Date:</strong> {{ order['order_date'][:16] }}</p>
+          {% if order['table_number'] %}<p><strong>Table:</strong> {{ order['table_number'] }}</p>{% endif %}
+          <p>
+            <strong>Status:</strong>
+            <span class="badge status-badge status-{{ order['status']|lower|replace(' ','') }} ms-1">{{ order['status'] }}</span>
+          </p>
+          <p>
+            <strong>Payment:</strong>
+            <span class="badge {% if order['payment_status']=='Paid' %}bg-success{% else %}bg-warning text-dark{% endif %} ms-1">
+              {{ order['payment_status'] }}
+            </span>
+          </p>
+
+          <!-- Status Progress -->
+          <div class="order-progress mt-3">
+            {% set statuses = ['Pending','Preparing','Ready','Delivered'] %}
+            {% set cur = statuses.index(order['status']) if order['status'] in statuses else 0 %}
+            {% for s in statuses %}
+            <div class="progress-step {% if loop.index0 <= cur %}done{% endif %}">
+              <div class="step-dot"></div>
+              <div class="step-label">{{ s }}</div>
+            </div>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+      {% if order['payment_status'] != 'Paid' %}
+      <button type="button" class="btn btn-accent w-100 mt-3 fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#paymentModal">
+        <i class="bi bi-credit-card me-1"></i> Pay Now
+      </button>
+      {% endif %}
+      <a href="{{ url_for('customer_dashboard') }}" class="btn btn-outline-secondary w-100 mt-2">
+        <i class="bi bi-arrow-left me-1"></i>Back to Orders
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Payment Modal -->
+<div class="modal fade" id="paymentModal" tabindex="-1" aria-labelledby="paymentModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow">
+      <div class="modal-header bg-light border-0">
+        <h5 class="modal-title fw-bold" id="paymentModalLabel">Complete Payment</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4 position-relative" id="paymentModalBody">
+        
+        <!-- Payment Form -->
+        <form id="paymentForm" action="{{ url_for('pay_order', order_id=order['order_id']) }}" method="POST">
+          <h4 class="mb-4 text-center">Amount Due: <span class="text-accent fw-bold">₹{{ "%.2f"|format(order['total_amount']) }}</span></h4>
+          
+          <div class="mb-4">
+            <label class="form-label fw-bold">Select Payment Method</label>
+            <div class="row g-2">
+              <div class="col-4">
+                <input type="radio" class="btn-check" name="payment_method" id="pay_upi" value="UPI" autocomplete="off" checked>
+                <label class="btn btn-outline-accent w-100 py-3" for="pay_upi"><i class="bi bi-qr-code-scan d-block fs-4 mb-1"></i> UPI</label>
+              </div>
+              <div class="col-4">
+                <input type="radio" class="btn-check" name="payment_method" id="pay_card" value="Card" autocomplete="off">
+                <label class="btn btn-outline-accent w-100 py-3" for="pay_card"><i class="bi bi-credit-card d-block fs-4 mb-1"></i> Card</label>
+              </div>
+              <div class="col-4">
+                <input type="radio" class="btn-check" name="payment_method" id="pay_netbanking" value="Net Banking" autocomplete="off">
+                <label class="btn btn-outline-accent w-100 py-3" for="pay_netbanking"><i class="bi bi-bank d-block fs-4 mb-1"></i> Net Banking</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dynamic Payment Details -->
+          <div id="paymentDetailsWrapper" class="bg-light p-3 rounded-3 mb-4 text-center">
+            <!-- UPI Detail -->
+            <div id="detail_upi" class="payment-detail-box">
+              <p class="mb-2 text-muted">Scan QR Code to Pay</p>
+              <div class="d-inline-block bg-white p-2 rounded shadow-sm">
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=upi://pay?pa=merchant@upi&pn=YONIK_KITCHEN&am={{ order['total_amount'] }}&cu=INR" alt="UPI QR" class="img-fluid">
+              </div>
+            </div>
+            <!-- Card Detail -->
+            <div id="detail_card" class="payment-detail-box d-none text-start">
+              <div class="mb-2">
+                <label class="form-label small">Card Number</label>
+                <input type="text" class="form-control" placeholder="0000 0000 0000 0000">
+              </div>
+              <div class="row g-2">
+                <div class="col-6">
+                  <label class="form-label small">Expiry</label>
+                  <input type="text" class="form-control" placeholder="MM/YY">
+                </div>
+                <div class="col-6">
+                  <label class="form-label small">CVV</label>
+                  <input type="text" class="form-control" placeholder="123">
+                </div>
+              </div>
+            </div>
+            <!-- Net Banking Detail -->
+            <div id="detail_netbanking" class="payment-detail-box d-none text-start">
+              <label class="form-label small">Select Bank</label>
+              <select class="form-select">
+                <option>State Bank of India</option>
+                <option>HDFC Bank</option>
+                <option>ICICI Bank</option>
+                <option>Axis Bank</option>
+              </select>
+            </div>
+
+          </div>
+
+          <button type="button" id="btnProcessPayment" class="btn btn-accent w-100 py-2 fw-bold shadow">
+            Pay ₹{{ "%.2f"|format(order['total_amount']) }}
+          </button>
+        </form>
+
+        <!-- Animation Overlay (Hidden by default) -->
+        <div id="paymentAnimation" class="position-absolute top-0 start-0 w-100 h-100 bg-white d-flex flex-column justify-content-center align-items-center d-none" style="z-index: 10;">
+          <div id="processingAnim" class="text-center">
+            <div class="spinner-border text-accent mb-3" role="status" style="width: 3rem; height: 3rem;"></div>
+            <h5 class="fw-bold text-muted animate__animated animate__pulse animate__infinite">Processing Payment...</h5>
+          </div>
+          <div id="successAnim" class="text-center d-none">
+            <div class="success-checkmark mb-3">
+              <div class="check-icon">
+                <span class="icon-line line-tip"></span>
+                <span class="icon-line line-long"></span>
+                <div class="icon-circle"></div>
+                <div class="icon-fix"></div>
+              </div>
+            </div>
+            <h4 class="fw-bold text-success animate__animated animate__fadeInUp">Payment Successful!</h4>
+          </div>
+        </div>
+        
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+/* Payment Animation Styles */
+.success-checkmark {
+  width: 80px;
+  height: 80px;
+  margin: 0 auto;
+  position: relative;
+}
+.check-icon {
+  width: 80px;
+  height: 80px;
+  position: relative;
+  border-radius: 50%;
+  box-sizing: content-box;
+  border: 4px solid #4CAF50;
+}
+.check-icon::before {
+  top: 3px;
+  left: -2px;
+  width: 30px;
+  transform-origin: 100% 50%;
+  border-radius: 100px 0 0 100px;
+}
+.check-icon::after {
+  top: 0;
+  left: 30px;
+  width: 60px;
+  transform-origin: 0 50%;
+  border-radius: 0 100px 100px 0;
+  animation: rotate-circle 4.25s ease-in;
+}
+.icon-line {
+  height: 5px;
+  background-color: #4CAF50;
+  display: block;
+  border-radius: 2px;
+  position: absolute;
+  z-index: 10;
+}
+.icon-line.line-tip {
+  top: 46px;
+  left: 14px;
+  width: 25px;
+  transform: rotate(45deg);
+  animation: icon-line-tip 0.75s;
+}
+.icon-line.line-long {
+  top: 38px;
+  right: 8px;
+  width: 47px;
+  transform: rotate(-45deg);
+  animation: icon-line-long 0.75s;
+}
+.icon-circle {
+  top: -4px;
+  left: -4px;
+  z-index: 10;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  position: absolute;
+  box-sizing: content-box;
+  border: 4px solid rgba(76, 175, 80, .5);
+}
+.icon-fix {
+  top: 8px;
+  width: 5px;
+  left: 26px;
+  z-index: 1;
+  height: 85px;
+  position: absolute;
+  transform: rotate(-45deg);
+  background-color: #fff;
+}
+
+@keyframes icon-line-tip {
+  0% { width: 0; left: 1px; top: 19px; }
+  54% { width: 0; left: 1px; top: 19px; }
+  70% { width: 50px; left: -8px; top: 37px; }
+  84% { width: 17px; left: 21px; top: 48px; }
+  100% { width: 25px; left: 14px; top: 46px; }
+}
+@keyframes icon-line-long {
+  0% { width: 0; right: 46px; top: 54px; }
+  65% { width: 0; right: 46px; top: 54px; }
+  84% { width: 55px; right: 0px; top: 35px; }
+  100% { width: 47px; right: 8px; top: 38px; }
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+  const methodRadios = document.querySelectorAll('input[name="payment_method"]');
+  const details = {
+    'UPI': document.getElementById('detail_upi'),
+    'Card': document.getElementById('detail_card'),
+    'Net Banking': document.getElementById('detail_netbanking')
+  };
+
+  methodRadios.forEach(radio => {
+    radio.addEventListener('change', function() {
+      // Hide all details
+      Object.values(details).forEach(el => el.classList.add('d-none'));
+      // Show selected detail
+      if(details[this.value]) {
+        details[this.value].classList.remove('d-none');
+      }
+    });
+  });
+
+  const btnProcess = document.getElementById('btnProcessPayment');
+  const paymentForm = document.getElementById('paymentForm');
+  const paymentAnimation = document.getElementById('paymentAnimation');
+  const processingAnim = document.getElementById('processingAnim');
+  const successAnim = document.getElementById('successAnim');
+
+  if(btnProcess) {
+    btnProcess.addEventListener('click', function() {
+      // Show animation overlay
+      paymentAnimation.classList.remove('d-none');
+      
+      // Simulate processing time (2 seconds)
+      setTimeout(() => {
+        processingAnim.classList.add('d-none');
+        successAnim.classList.remove('d-none');
+        
+        // Wait for success animation (1.5 seconds) then submit form
+        setTimeout(() => {
+          paymentForm.submit();
+        }, 1500);
+      }, 2000);
+    });
+  }
+});
+</script>
+{% endblock %}

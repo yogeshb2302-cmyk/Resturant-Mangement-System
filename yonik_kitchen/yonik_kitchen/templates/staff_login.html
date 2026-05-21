@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}Staff Login – YONIK KITCHEN{% endblock %}
+{% block content %}
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-logo">👨‍💼</div>
+    <h4 class="text-center fw-bold mb-1">Staff / Admin Login</h4>
+    <p class="text-center text-muted small mb-4">YONIK KITCHEN Management Portal</p>
+    <form action="{{ url_for('staff_login') }}" method="post">
+      <div class="mb-3">
+        <label class="form-label">Email</label>
+        <input type="email" name="email" class="form-control" required/>
+      </div>
+      <div class="mb-4">
+        <label class="form-label">Password</label>
+        <input type="password" name="password" class="form-control" required/>
+      </div>
+      <button type="submit" class="btn btn-accent w-100 py-2">Sign In</button>
+    </form>
+    <div class="mt-3 p-3 bg-light rounded small text-muted">
+      <strong>Demo Credentials:</strong><br/>
+      Admin: admin@yonikkitchen.com / admin123<br/>
+      Staff: staff@yonikkitchen.com / staff123
+    </div>
+    <p class="text-center mt-3 small"><a href="{{ url_for('customer_login') }}">← Customer Login</a></p>
+  </div>
+</div>
+{% endblock %}
